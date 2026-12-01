@@ -39,7 +39,8 @@
     var h = 0;
     var top = document.querySelector('.top'); if (top) h += top.getBoundingClientRect().height;
     var chips = document.querySelector('.chips'); if (chips && getComputedStyle(chips).position === 'sticky') h += chips.getBoundingClientRect().height;
-    var cs = document.querySelector('.cmp-stick'); if (cs) h += cs.getBoundingClientRect().height;
+    var cs = document.querySelector('.cmp-stick'); if (cs && getComputedStyle(cs).position === 'sticky') h += cs.getBoundingClientRect().height;
+    var ax = document.querySelector('.axes'); if (ax && getComputedStyle(ax).position === 'sticky') h += ax.getBoundingClientRect().height;
     return h;
   }
   function scrollToEl(el, smooth) {
@@ -70,10 +71,10 @@
       if (user) {
         try { history.replaceState(null, '', '#' + panels[i].id); } catch (e) { /* file:// など */ }
         tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
-        var cells = panels[i].querySelector('.cells') || panels[i];
-        var r = cells.getBoundingClientRect();
+        /* 見出し（軸の名前と補足）が追従する帯の下に見える位置へ。見出しが帯に隠れる・答えが画面の外なら寄せる */
+        var r = panels[i].getBoundingClientRect();
         var limit = stickyH();
-        if (r.top < limit || r.bottom > window.innerHeight - 70) scrollToEl(cells, true);
+        if (r.top < limit || r.bottom > window.innerHeight - 70) scrollToEl(panels[i], true);
       }
     };
     var start = 0;
@@ -113,7 +114,12 @@
   /* 節の札: いまの節に印を付け、札の列の中で見える位置へ */
   var chipBar = document.querySelector('.chips');
   if (chipBar && 'IntersectionObserver' in window) {
-    var chipLinks = $$('a', chipBar);
+    var chipLinks = $$('a', chipBar), chipHold = false, holdT = 0;
+    var hold = function () { chipHold = true; clearTimeout(holdT); };
+    var release = function () { clearTimeout(holdT); holdT = setTimeout(function () { chipHold = false; mark(); }, 700); };
+    chipBar.addEventListener('pointerdown', hold); chipBar.addEventListener('pointerup', release); chipBar.addEventListener('pointercancel', release);
+    chipBar.addEventListener('touchstart', hold, { passive: true }); chipBar.addEventListener('touchend', release, { passive: true });
+    chipBar.addEventListener('wheel', function () { hold(); release(); }, { passive: true });
     var secs = chipLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
     var current = -1;
     var mark = function () {
@@ -122,10 +128,12 @@
       if (idx === current) return;
       current = idx;
       chipLinks.forEach(function (a, i) { if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      if (idx >= 0) {
-        var a = chipLinks[idx], bar = chipBar;
-        var x = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
-        if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: x, behavior: reduce ? 'auto' : 'smooth' });
+      /* 押している最中・指で送っている最中は動かさない。端で切れているときだけ、見える分だけ送る */
+      if (idx >= 0 && !chipHold && chipBar.scrollWidth > chipBar.clientWidth) {
+        var a = chipLinks[idx], bl = chipBar.scrollLeft, pad = 16;
+        var left = a.offsetLeft - pad, right = a.offsetLeft + a.offsetWidth + pad;
+        var to = left < bl ? left : (right > bl + chipBar.clientWidth ? right - chipBar.clientWidth : null);
+        if (to != null) chipBar.scrollTo({ left: Math.max(0, to), behavior: 'auto' });
       }
     };
     var ticking = false;
@@ -143,10 +151,12 @@
   }
 
   /* 印刷: 遅延の写真も読む・畳みを開く */
-  window.addEventListener('beforeprint', function () {
+  var forPrint = function () {
     $$('img[loading="lazy"]').forEach(function (i) { i.loading = 'eager'; });
     $$('details').forEach(function (d) { d.open = true; });
-  });
+  };
+  window.addEventListener('beforeprint', forPrint);
+  if (window.matchMedia) { var pm = window.matchMedia('print'); if (pm.matches) forPrint(); if (pm.addEventListener) pm.addEventListener('change', function (e) { if (e.matches) forPrint(); }); }
 
   /* 地図（Leaflet＋OpenStreetMap）。見える近くまで来たら作る。指 1 本のドラッグとホイールではページのスクロールを奪わない */
   var maps = {};
@@ -162,7 +172,9 @@
       if (!c) return;
       pts = c.map.points; zoom = c.map.zoom; color = c.color;
     }
-    var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: true, attributionControl: true });
+    var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: key !== 'wide', attributionControl: true });
+    /* 広域の地図は名札が左へ伸びる点があるので、拡大縮小のボタンを右上に置く */
+    if (key === 'wide') L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
     var latlngs = [], markers = [];
     pts.forEach(function (p, i) {
@@ -175,7 +187,19 @@
       markers.push({ m: m, p: p, i: i });
       if (key === 'wide' || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
     });
-    if (key === 'wide') map.fitBounds(latlngs, { padding: [40, 40] });
+    if (key === 'wide') {
+      /* 範囲合わせに名札の幅を含める: 左へ伸びる名札は左の余白、右へ伸びる名札は右の余白、上へ伸びる名札は上の余白に足す */
+      var ruler = document.createElement('span'); ruler.className = 'pin-l'; ruler.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;white-space:nowrap';
+      el.appendChild(ruler);
+      var needL = 0, needR = 0, needT = 0;
+      pts.forEach(function (p) {
+        if (!p.label) return;
+        ruler.textContent = p.n; var w = Math.ceil(ruler.getBoundingClientRect().width) + 26;
+        if (p.labelLeft) needL = Math.max(needL, w); else if (p.labelUp) needT = Math.max(needT, 34); else needR = Math.max(needR, w);
+      });
+      ruler.parentNode.removeChild(ruler);
+      map.fitBounds(latlngs, { paddingTopLeft: [Math.max(40, needL + 12), Math.max(40, needT + 12)], paddingBottomRight: [Math.max(40, needR + 12), 40] });
+    }
     else map.fitBounds(latlngs, { padding: [28, 28], maxZoom: zoom + 1 });
     /* 近すぎる点は、押し分けられる距離までずらして描く（宿を先に置く）。拡大すると元の位置に戻る */
     var spread = function () {

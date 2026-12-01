@@ -43,7 +43,7 @@ img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 ::selection { background: var(--c3); color: var(--on); }
 :focus-visible { outline: 2px solid var(--c3); outline-offset: 2px; border-radius: 2px; }
-h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: .06em; line-height: 1.35; margin: 0; text-wrap: balance; word-break: auto-phrase; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: .06em; line-height: 1.35; margin: 0; text-wrap: balance; }
 p { margin: 0; }
 .num { font-family: var(--num); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .muted { color: var(--sub); font-size: .95rem; max-width: var(--measure); }
@@ -609,7 +609,6 @@ html { scroll-behavior: smooth; }
 /* 読む文字は 15 px 以上 */
 .pc span, .cs, .bn, .vm, .tn, .rm-n, .sc-note, .qm, .src-body, .muted { font-size: max(.94rem, 15px); }
 .tag { word-break: keep-all; }
-.bv, .cv, .bk, .sg-pick, .cc-trip, .gt-c b { word-break: auto-phrase; }
 
 /* 透明度・コントラストの設定 */
 @media (prefers-reduced-transparency: reduce) { .top, .tabbar { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
@@ -719,7 +718,7 @@ html { scroll-behavior: smooth; }
 .sec-head .src { margin: 0 0 0 auto; order: 2; }
 .sec-head .lead { order: 3; flex-basis: 100%; }
 .sec-head .src[open] { flex-basis: 100%; order: 4; }
-.sec-head .src summary { min-height: 40px; }
+.sec-head .src summary { min-height: 44px; }
 .bw-night { font-size: clamp(22px, 2vw + 14px, 40px); flex-wrap: wrap; }
 
 .swipe.compact.one { max-width: min(64%, 360px); }
@@ -746,7 +745,7 @@ html { scroll-behavior: smooth; }
 .pin.up { flex-direction: column-reverse; align-items: center; gap: 3px; transform: translate(-50%, calc(-100% + 10px)); }
 .pin-l { pointer-events: none; }
 
-.cv .ml-k { display: block; line-height: 1.4; word-break: auto-phrase; margin-top: 4px; }
+.cv .ml-k { display: block; line-height: 1.4; margin-top: 4px; }
 .cv .ml-k .tag { margin-left: 2px; vertical-align: .1em; }
 .cv .ml-p + .ml-s { margin-top: 4px; }
 /* 読む文字の下限（inspect の small-text・body-size） */
@@ -774,3 +773,47 @@ html { scroll-behavior: smooth; }
 .inns .ocard .ph figcaption, .ocards .vid figcaption { font-size: 13px; }
 .ocards .yt .vt { font-size: 13px; }
 .foot, .credits, .src, .sec .lead { font-size: max(.94rem, 15px); }
+
+/* ---------- v3 ---------- */
+/* 文節ごとの改行: 切れ目は書き出し時に入れたゼロ幅スペースと空白だけ（Safari でも同じ。語の途中・最終行 1 字を作らない） */
+body { word-break: keep-all; overflow-wrap: break-word; line-break: strict; }
+p, li, dd, .cs, .bn, .cv, .sg-why, .vnote { text-wrap: pretty; }
+/* 比較: 追従は札の 1 段だけ（狭い幅）。列の見出しは流れ、各セルに番号と名前を付ける */
+.cell-no { display: none; align-items: center; gap: 4px; font-size: .88rem; font-weight: 600; color: var(--sub); letter-spacing: 0; white-space: nowrap; }
+.cell-no .nb { width: 1.5em; height: 1.5em; font-size: .8rem; }
+@media (max-width: 599px) {
+  .cell-no { display: inline-flex; }
+  .cmp-stick { display: contents; position: static; }
+  .cmp-head { position: static; }
+  .axes { position: sticky; top: var(--top-h); z-index: 20; background: var(--paper); padding: 4px 0; border-bottom: 1px solid var(--rule); } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+}
+/* 指で押す所は 44 以上 */
+.skip { min-height: 44px; display: inline-flex; align-items: center; }
+.brand { min-height: 44px; align-items: center; }
+/* 印刷: 畳んだ節も全部出す */
+@media print {
+  details::details-content { content-visibility: visible; display: block; height: auto; }
+  details > .fold-in, details > .src-body { display: block !important; }
+}
+/* 補助文・札・注記は 14 px 以上（数の単位も読める大きさに） */
+.tag, .gt-c .tag, .nb, .bk, .bn, .ml-k, .cv .ml-k, .yt .vt, .ocards .yt .vt, .ext, .sc-site, .sc-n, .sc-note, .tl, .tv-k, .rm-ok, .mk-w, .flag, .ch-n, .cr,
+.fact dt, .money th small, .money td small, .money thead th, .memo thead th, .vm, .lk-k, .lk-by, .ph figcaption, .ph-c figcaption, .inns .ocard .ph figcaption, .ocards .vid figcaption,
+.hero .hero-ph figcaption, .hero .hero-ph figcaption span, .sh-n small, .sh-car, .shop dt, .calc, .dl-all, .bk-s, .ax-sep, .tl-prev, .qm, .rm-n, .rm-m { font-size: max(.88rem, 14px); }
+.tabbar .nb, .cell-no .nb { font-size: max(.8rem, 13px); }
+.unit, .tv .unit, .cv .unit, .bv .unit, .bv .ml .unit, .ml-s .unit, .cc-money .unit { font-size: max(.5em, 14px); }
+.cell-no { font-size: max(.88rem, 14px); }
+.gt-c { overflow-wrap: break-word; }
+.pc-t, .cv, .bv, .sg-pick, .cc-trip, .gt-c b { text-wrap: balance; }
+.tabbar a { font-size: max(.78rem, 14px); }
+.tabbar .nb { font-size: 14px; }
+.cell-no .nb { font-size: 14px; }
+@media (max-width: 599px) {
+  .band .bc:not(.bc-money) .bk, .band .bc:not(.bc-money) .bn { font-size: max(.86rem, 14px); }
+}
+.credits h3, .pt-btn small, .mini-link span, .mini-link { font-size: max(.88rem, 14px); }
+.cv .ml-s .num { font-size: max(.8em, 14px); }
+/* 狭い幅の長さ: 14 px 下限で増えた分を、節の余白で戻す（候補ページ 12 画面以内） */
+@media (max-width: 599px) {
+  .sec { padding-top: 18px; padding-bottom: 4px; }
+  .sec-head { margin-bottom: 10px; }
+}
