@@ -1,10 +1,11 @@
-/* 動き: テーマ・動画の差し替え・比較の軸の札・地図・節の現れ方。ページの文字は書き出し済みの HTML にある（JS なしでも読める）。 */
+/* 動き: テーマ・動画の差し替え・比較の軸の札・節の札・地図・節の現れ方。ページの文字は書き出し済みの HTML にある（JS なしでも読める）。 */
 (function () {
   'use strict';
   var doc = document.documentElement;
   doc.classList.add('js');
   var D = window.DATA || {};
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
 
   /* テーマ（端末の設定に従い、押すと固定） */
   var themeBtn = document.querySelector('.theme');
@@ -33,10 +34,29 @@
     b.replaceWith(f);
   });
 
-  /* 比較: 軸の札（tablist） */
+  /* 上に固定される物の高さ（上部バー＋節の札／比較の列見出し） */
+  function stickyH() {
+    var h = 0;
+    var top = document.querySelector('.top'); if (top) h += top.getBoundingClientRect().height;
+    var chips = document.querySelector('.chips'); if (chips && getComputedStyle(chips).position === 'sticky') h += chips.getBoundingClientRect().height;
+    var cs = document.querySelector('.cmp-stick'); if (cs) h += cs.getBoundingClientRect().height;
+    return h;
+  }
+  function scrollToEl(el, smooth) {
+    var y = el.getBoundingClientRect().top + window.scrollY - stickyH() - 8;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+  }
+  function openFolds(el) {
+    if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    $$('details[data-autoopen]', el).forEach(function (d) { d.open = true; });
+  }
+  function showAll() { $$('.rv-pre').forEach(function (el) { el.classList.remove('rv-pre'); }); }
+
+  /* 比較: 軸の札（tablist）。押したら答えの 3 列が見える所へ */
   var tablist = document.querySelector('.axes[role="tablist"]');
   if (tablist) {
-    var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+    var tabs = $$('[role="tab"]', tablist);
     var panels = tabs.map(function (t) { return document.getElementById(t.getAttribute('aria-controls')); });
     var select = function (i, focus, user) {
       tabs.forEach(function (t, j) {
@@ -47,7 +67,14 @@
         panels[j].classList.toggle('ax-in', on && !reduce);
       });
       if (focus) tabs[i].focus();
-      if (user) { try { history.replaceState(null, '', '#' + panels[i].id); } catch (e) { /* file:// など */ } }
+      if (user) {
+        try { history.replaceState(null, '', '#' + panels[i].id); } catch (e) { /* file:// など */ }
+        tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+        var cells = panels[i].querySelector('.cells') || panels[i];
+        var r = cells.getBoundingClientRect();
+        var limit = stickyH();
+        if (r.top < limit || r.bottom > window.innerHeight - 70) scrollToEl(cells, true);
+      }
     };
     var start = 0;
     var h = location.hash.replace('#', '');
@@ -65,63 +92,158 @@
     });
   }
 
+  /* ページ内の札（節の札など）: 履歴を増やさず（replaceState）、畳んだ節は開いて飛ぶ */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || a.classList.contains('skip')) return;
+    var id = a.getAttribute('href').slice(1);
+    var el = id && document.getElementById(id);
+    if (!el || el.getAttribute('role') === 'tabpanel') return;
+    e.preventDefault();
+    showAll();
+    openFolds(el);
+    try { history.replaceState(null, '', '#' + id); } catch (x) { /* file:// など */ }
+    scrollToEl(el, true);
+  });
+  if (location.hash.length > 1) {
+    var t0 = document.getElementById(location.hash.slice(1));
+    if (t0 && t0.getAttribute('role') !== 'tabpanel') { openFolds(t0); showAll(); window.addEventListener('load', function () { scrollToEl(t0, false); }); }
+  }
+
+  /* 節の札: いまの節に印を付け、札の列の中で見える位置へ */
+  var chipBar = document.querySelector('.chips');
+  if (chipBar && 'IntersectionObserver' in window) {
+    var chipLinks = $$('a', chipBar);
+    var secs = chipLinks.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+    var current = -1;
+    var mark = function () {
+      var line = stickyH() + 24, idx = -1;
+      secs.forEach(function (s, i) { if (s && s.getBoundingClientRect().top <= line) idx = i; });
+      if (idx === current) return;
+      current = idx;
+      chipLinks.forEach(function (a, i) { if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      if (idx >= 0) {
+        var a = chipLinks[idx], bar = chipBar;
+        var x = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
+        if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: x, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    };
+    var ticking = false;
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; mark(); }); } }, { passive: true });
+    mark();
+  }
+
   /* 節の現れ方: 画面外の節だけを、見えたら一度だけ現す */
-  if (!reduce && 'IntersectionObserver' in window) {
+  if (!reduce && 'IntersectionObserver' in window && !location.hash) {
     var vh = window.innerHeight;
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.remove('rv-pre'); io.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -8% 0px' });
-    Array.prototype.forEach.call(document.querySelectorAll('.rv'), function (el) {
-      if (el.getBoundingClientRect().top > vh) { el.classList.add('rv-pre'); io.observe(el); }
-    });
-    window.addEventListener('hashchange', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.rv-pre'), function (el) { el.classList.remove('rv-pre'); });
-    });
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href^="#"]');
-      if (a) Array.prototype.forEach.call(document.querySelectorAll('.rv-pre'), function (el) { el.classList.remove('rv-pre'); });
-    });
+    $$('.rv').forEach(function (el) { if (el.getBoundingClientRect().top > vh) { el.classList.add('rv-pre'); io.observe(el); } });
   }
 
-  /* 地図（Leaflet＋OpenStreetMap）。指 1 本のドラッグとホイールではページのスクロールを奪わない */
-  if (window.L) {
+  /* 印刷: 遅延の写真も読む・畳みを開く */
+  window.addEventListener('beforeprint', function () {
+    $$('img[loading="lazy"]').forEach(function (i) { i.loading = 'eager'; });
+    $$('details').forEach(function (d) { d.open = true; });
+  });
+
+  /* 地図（Leaflet＋OpenStreetMap）。見える近くまで来たら作る。指 1 本のドラッグとホイールではページのスクロールを奪わない */
+  var maps = {};
+  function buildMap(el) {
+    if (!window.L || el._built) return;
+    el._built = true;
+    var key = el.getAttribute('data-map');
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    var cssVar = function (n) { return getComputedStyle(doc).getPropertyValue(n).trim(); };
-    var LABEL = { stay: 1, warn: 1 };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-map]'), function (el) {
-      var key = el.getAttribute('data-map');
-      var pts, center, zoom, color = '';
-      if (key === 'wide') { pts = D.wideMap.points; }
-      else {
-        var c = (D.candidates || []).filter(function (x) { return x.id === key; })[0];
-        if (!c) return;
-        pts = c.map.points; center = c.map.center; zoom = c.map.zoom; color = c.color;
-      }
-      var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: true, attributionControl: true });
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
-      var latlngs = [];
-      pts.forEach(function (p) {
-        var cls = 'k-' + p.kind + (p.kind === 'stay' ? ' ' + color : '');
-        var showLabel = key === 'wide' ? !!p.label : !!LABEL[p.kind];
-        var icon = L.divIcon({ className: '', html: '<span class="pin ' + p.kind + '"><span class="mdot ' + cls + '"></span>' + (showLabel ? '<span class="pin-l">' + p.n.replace(/</g, '&lt;') + '</span>' : '') + '</span>', iconSize: [0, 0] });
-        var m = L.marker([p.lat, p.lon], { icon: icon, title: p.n, keyboard: true, riseOnHover: true }).addTo(map);
-        m.bindPopup('<b>' + p.n.replace(/</g, '&lt;') + '</b>' + (p.note ? '<br>' + p.note.replace(/</g, '&lt;') : ''));
-        if (key === 'wide' || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
-      });
-      if (key === 'wide' || !center) map.fitBounds(latlngs, { padding: [28, 28] });
-      else map.fitBounds(latlngs, { padding: [24, 24], maxZoom: zoom });
-      if (coarse) {
-        var btn = el.parentNode.querySelector('.map-lock');
-        if (btn) {
-          btn.hidden = false; btn.setAttribute('aria-pressed', 'false');
-          btn.addEventListener('click', function () {
-            var on = btn.getAttribute('aria-pressed') !== 'true';
-            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-            btn.textContent = on ? '地図を固定する' : '地図を動かす';
-            if (on) { map.dragging.enable(); map.touchZoom.enable(); } else { map.dragging.disable(); map.touchZoom.disable(); }
-          });
-        }
-      }
+    var pts, zoom, color = '';
+    if (key === 'wide') pts = D.wideMap.points;
+    else {
+      var c = (D.candidates || []).filter(function (x) { return x.id === key; })[0];
+      if (!c) return;
+      pts = c.map.points; zoom = c.map.zoom; color = c.color;
+    }
+    var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: true, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+    var latlngs = [], markers = [];
+    pts.forEach(function (p, i) {
+      var dots = (p.kinds || [p.kind]).map(function (k) { return '<span class="mdot k-' + k + (k === 'stay' ? ' ' + color : '') + '"></span>'; }).join('');
+      var showLabel = key === 'wide' ? !!p.label : (p.kind === 'stay' || p.kind === 'warn');
+      var html = '<span class="pin ' + p.kind + (p.labelLeft ? ' left' : '') + (p.labelUp ? ' up' : '') + '">' + (p.kinds ? '<span class="duo">' + dots + '</span>' : dots) + (showLabel ? '<span class="pin-l">' + p.n.replace(/</g, '&lt;') + '</span>' : '') + '</span>';
+      var icon = L.divIcon({ className: 'pin-wrap', html: html, iconSize: [0, 0] });
+      var m = L.marker([p.lat, p.lon], { icon: icon, title: p.n, keyboard: true, riseOnHover: true, zIndexOffset: p.kind === 'stay' ? 1000 : (p.kinds ? 500 : 0) }).addTo(map);
+      m.bindPopup('<b>' + p.n.replace(/</g, '&lt;') + '</b>' + (p.note ? '<br>' + p.note.replace(/</g, '&lt;') : ''));
+      markers.push({ m: m, p: p, i: i });
+      if (key === 'wide' || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
     });
+    if (key === 'wide') map.fitBounds(latlngs, { padding: [40, 40] });
+    else map.fitBounds(latlngs, { padding: [28, 28], maxZoom: zoom + 1 });
+    /* 近すぎる点は、押し分けられる距離までずらして描く（宿を先に置く）。拡大すると元の位置に戻る */
+    var spread = function () {
+      var MIN = 26, placed = [], R = 13;
+      var mr = el.getBoundingClientRect();
+      var rel = function (r) { return { l: r.left - mr.left, t: r.top - mr.top, r: r.right - mr.left, b: r.bottom - mr.top }; };
+      /* よけるもの: 拡大縮小のボタン・帰属表示・置いた点の名札 */
+      var boxes = [].slice.call(el.querySelectorAll('.leaflet-control')).map(function (c) { return rel(c.getBoundingClientRect()); });
+      var order = markers.slice().sort(function (a, b) { return (b.p.kind === 'stay') - (a.p.kind === 'stay'); });
+      order.forEach(function (o) { var e0 = o.m.getElement(); if (e0) { e0.style.marginLeft = '0px'; e0.style.marginTop = '0px'; } });
+      order.forEach(function (o) {
+        var pt = map.latLngToContainerPoint(o.m.getLatLng());
+        var best = { x: 0, y: 0 };
+        var hit = function (dx, dy) {
+          var x = pt.x + dx, y = pt.y + dy;
+          if (placed.some(function (q) { var ax = x - q.x, ay = y - q.y; return ax * ax + ay * ay < MIN * MIN; })) return true;
+          return boxes.some(function (bx) { return x + R > bx.l && x - R < bx.r && y + R > bx.t && y - R < bx.b; });
+        };
+        if (hit(0, 0)) {
+          var found = false;
+          for (var r = MIN; r <= MIN * 3 && !found; r += MIN) {
+            for (var k = 0; k < 8 && !found; k++) {
+              var ang = (k * Math.PI) / 4 + Math.PI / 2, dx = Math.round(Math.cos(ang) * r), dy = Math.round(Math.sin(ang) * r);
+              if (!hit(dx, dy)) { best = { x: dx, y: dy }; found = true; }
+            }
+          }
+        }
+        placed.push({ x: pt.x + best.x, y: pt.y + best.y });
+        var el2 = o.m.getElement();
+        if (el2) {
+          el2.style.marginLeft = best.x + 'px'; el2.style.marginTop = best.y + 'px'; el2.classList.toggle('moved', !!(best.x || best.y));
+          var lab = el2.querySelector('.pin-l'); if (lab) boxes.push(rel(lab.getBoundingClientRect()));
+        }
+      });
+    };
+    map.whenReady(spread);
+    map.on('zoomend', spread);
+    maps[key] = { map: map, markers: markers, el: el };
+    var btn = el.parentNode.parentNode.querySelector('.map-lock');
+    if (coarse && btn) {
+      btn.hidden = false; btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function () {
+        var on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.textContent = on ? '地図を固定する' : '地図を動かす';
+        if (on) { map.dragging.enable(); map.touchZoom.enable(); } else { map.dragging.disable(); map.touchZoom.disable(); }
+      });
+    }
   }
+  var mapEls = $$('[data-map]');
+  if (window.L && mapEls.length) {
+    if ('IntersectionObserver' in window) {
+      var mio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { buildMap(e.target); mio.unobserve(e.target); } }); }, { rootMargin: '600px 0px' });
+      mapEls.forEach(function (el) { mio.observe(el); });
+    } else mapEls.forEach(buildMap);
+  }
+  /* 地点の一覧から開く */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-map-pt]');
+    if (!b) return;
+    var parts = b.getAttribute('data-map-pt').split(':');
+    var el = document.querySelector('[data-map="' + parts[0] + '"]');
+    if (!el) return;
+    buildMap(el);
+    var M = maps[parts[0]]; if (!M) return;
+    var o = M.markers[+parts[1]];
+    scrollToEl(el.parentNode, true);
+    M.map.setView(o.m.getLatLng(), Math.max(M.map.getZoom(), 16), { animate: !reduce });
+    setTimeout(function () { o.m.openPopup(); }, reduce ? 0 : 350);
+  });
 })();
