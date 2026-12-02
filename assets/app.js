@@ -165,12 +165,12 @@
     el._built = true;
     var key = el.getAttribute('data-map');
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    var pts, zoom, color = '';
+    var pts, zoom, color = '', fitAll = false;
     if (key === 'wide') pts = D.wideMap.points;
     else {
       var c = (D.candidates || []).filter(function (x) { return x.id === key; })[0];
       if (!c) return;
-      pts = c.map.points; zoom = c.map.zoom; color = c.color;
+      pts = c.map.points; zoom = c.map.zoom; color = c.color; fitAll = !!c.map.fitAll;
     }
     var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: key !== 'wide', attributionControl: true });
     /* 広域の地図は名札が左へ伸びる点があるので、拡大縮小のボタンを右上に置く */
@@ -185,7 +185,8 @@
       var m = L.marker([p.lat, p.lon], { icon: icon, title: p.n, keyboard: true, riseOnHover: true, zIndexOffset: p.kind === 'stay' ? 1000 : (p.kinds ? 500 : 0) }).addTo(map);
       m.bindPopup('<b>' + p.n.replace(/</g, '&lt;') + '</b>' + (p.note ? '<br>' + p.note.replace(/</g, '&lt;') : ''));
       markers.push({ m: m, p: p, i: i });
-      if (key === 'wide' || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
+      /* 範囲: 広域と fitAll の地図は全ピン、それ以外は駅と日帰り温泉を除く（歩ける範囲を大きく見せる） */
+      if (key === 'wide' || fitAll || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
     });
     if (key === 'wide') {
       /* 範囲合わせに名札の幅を含める: 左へ伸びる名札は左の余白、右へ伸びる名札は右の余白、上へ伸びる名札は上の余白に足す */
@@ -200,7 +201,8 @@
       ruler.parentNode.removeChild(ruler);
       map.fitBounds(latlngs, { paddingTopLeft: [Math.max(40, needL + 12), Math.max(40, needT + 12)], paddingBottomRight: [Math.max(40, needR + 12), 40] });
     }
-    else map.fitBounds(latlngs, { padding: [28, 28], maxZoom: zoom + 1 });
+    /* fitAll の地図は宿の名札（上に中央寄せ）が端で切れないよう、左右の余白を広くとる */
+    else map.fitBounds(latlngs, fitAll ? { padding: [80, 44], maxZoom: zoom + 1 } : { padding: [28, 28], maxZoom: zoom + 1 });
     /* 近すぎる点は、押し分けられる距離までずらして描く（宿を先に置く）。拡大すると元の位置に戻る */
     var spread = function () {
       var MIN = 26, placed = [], R = 13;

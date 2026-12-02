@@ -817,3 +817,43 @@ p, li, dd, .cs, .bn, .cv, .sg-why, .vnote { text-wrap: pretty; }
   .sec { padding-top: 18px; padding-bottom: 4px; }
   .sec-head { margin-bottom: 10px; }
 }
+
+/* ---------- 第 4 版（候補②③の差し替え）で足した部品。色・線・書体は既存のトークンだけ ---------- */
+/* 額の横の「夕食の取り方・リフトの想定」 */
+.ml-w { flex-basis: 100%; font-family: var(--sans); font-weight: 400; font-size: max(.82rem, 14px); line-height: 1.45; color: var(--sub); letter-spacing: 0; margin-top: 2px; }
+.cv .ml-w { display: block; font-size: max(.76rem, 14px); }
+.tot .ml-w { margin: 0 0 4px; }
+/* 宿の場所の一言（燕温泉など） */
+.hero-where { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 500; font-size: clamp(15px, .8vw + 11px, 18px); }
+.hero-where .ic { width: 18px; height: 18px; flex: none; }
+.cc-where { font-size: max(.88rem, 14px); color: var(--sub); margin-top: 2px; }
+/* 安全の条件（畳まない） */
+.truth-list { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 4px; line-height: 1.65; }
+.truth-list li::marker { color: var(--ember); }
+/* 地図の種類: スーパー・コンビニ */
+.k-shop { background: #6B7A2E; }
+.map-notes { margin-top: 10px; max-width: 64em; }
+/* 比較のセル: 安全の条件と、2 日目の朝の 4 項目 */
+.cell-alert { display: flex; gap: 6px; padding: 8px; background: var(--ember-wash); border: 1px solid var(--ember); border-radius: 4px; font-size: max(.84rem, 14px); line-height: 1.5; color: var(--ink); } /* taste-skill-ignore: One-Pixel の罫（安全の枠は熾火の 1px） */
+.cell-alert .ic { color: var(--ember); flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.cell-alert ul { margin: 0; padding-left: 1em; display: grid; gap: 2px; }
+.cell-dl { margin: 2px 0 0; display: grid; gap: 6px; }
+.cell-dl dt { color: var(--sub); font-size: max(.8rem, 14px); font-weight: 500; }
+.cell-dl dd { margin: 0; font-size: max(.88rem, 14px); line-height: 1.5; overflow-wrap: anywhere; }
+/* 車が前提の候補の新幹線の額（押したときだけ） */
+.tv-fold summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 40px; cursor: pointer; }
+.tv-fold summary::-webkit-details-marker { display: none; }
+.tv-open { font-size: max(.84rem, 14px); color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+.tv-fold[open] .tv-open { display: none; }
+.tv-fold .num { font-size: clamp(18px, 1vw + 13px, 24px); font-weight: 500; }
+.tm-i { display: block; }
+.oc-left { margin-top: 4px; }
+.bigword.bw-good { color: var(--best); }
+/* 入口のカード: 額の下の「夕食・リフト」の行でカードの幅を押し広げない（縦並びの flex では flex-basis が高さになる） */
+.cc-money > * { max-width: 100%; }
+.cc-money small { flex-basis: auto; }
+/* 比較の狭い列でも安全の枠の中で折り返す */
+.cell-alert { flex-direction: column; }
+.cell-alert ul { min-width: 0; padding-left: 1.1em; }
+.cell-alert li { overflow-wrap: anywhere; }
+.tot .ml-w { display: block; }
