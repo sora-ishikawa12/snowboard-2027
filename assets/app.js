@@ -1,4 +1,4 @@
-/* 動き: テーマ・動画の差し替え・比較の軸の札・節の札・地図・節の現れ方。ページの文字は書き出し済みの HTML にある（JS なしでも読める）。 */
+/* 動き（第 5 版）: テーマ・動画の差し替え・節の札・地図・節の現れ方。ページの文字は書き出し済みの HTML にある（JS なしでも読める）。 */
 (function () {
   'use strict';
   var doc = document.documentElement;
@@ -39,9 +39,7 @@
     var h = 0;
     var top = document.querySelector('.top'); if (top) h += top.getBoundingClientRect().height;
     var chips = document.querySelector('.chips'); if (chips && getComputedStyle(chips).position === 'sticky') h += chips.getBoundingClientRect().height;
-    var cs = document.querySelector('.cmp-stick'); if (cs && getComputedStyle(cs).position === 'sticky') h += cs.getBoundingClientRect().height;
-    var ax = document.querySelector('.axes'); if (ax && getComputedStyle(ax).position === 'sticky') h += ax.getBoundingClientRect().height;
-    return h;
+        return h;
   }
   function scrollToEl(el, smooth) {
     var y = el.getBoundingClientRect().top + window.scrollY - stickyH() - 8;
@@ -53,45 +51,6 @@
     $$('details[data-autoopen]', el).forEach(function (d) { d.open = true; });
   }
   function showAll() { $$('.rv-pre').forEach(function (el) { el.classList.remove('rv-pre'); }); }
-
-  /* 比較: 軸の札（tablist）。押したら答えの 3 列が見える所へ */
-  var tablist = document.querySelector('.axes[role="tablist"]');
-  if (tablist) {
-    var tabs = $$('[role="tab"]', tablist);
-    var panels = tabs.map(function (t) { return document.getElementById(t.getAttribute('aria-controls')); });
-    var select = function (i, focus, user) {
-      tabs.forEach(function (t, j) {
-        var on = i === j;
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.tabIndex = on ? 0 : -1;
-        panels[j].hidden = !on;
-        panels[j].classList.toggle('ax-in', on && !reduce);
-      });
-      if (focus) tabs[i].focus();
-      if (user) {
-        try { history.replaceState(null, '', '#' + panels[i].id); } catch (e) { /* file:// など */ }
-        tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
-        /* 見出し（軸の名前と補足）が追従する帯の下に見える位置へ。見出しが帯に隠れる・答えが画面の外なら寄せる */
-        var r = panels[i].getBoundingClientRect();
-        var limit = stickyH();
-        if (r.top < limit || r.bottom > window.innerHeight - 70) scrollToEl(panels[i], true);
-      }
-    };
-    var start = 0;
-    var h = location.hash.replace('#', '');
-    panels.forEach(function (p, i) { if (p.id === h) start = i; });
-    select(start, false);
-    tabs.forEach(function (t, i) {
-      t.addEventListener('click', function () { select(i, false, true); });
-      t.addEventListener('keydown', function (e) {
-        var k = e.key, n = tabs.length;
-        if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); select((i + 1) % n, true, true); }
-        else if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); select((i - 1 + n) % n, true, true); }
-        else if (k === 'Home') { e.preventDefault(); select(0, true, true); }
-        else if (k === 'End') { e.preventDefault(); select(n - 1, true, true); }
-      });
-    });
-  }
 
   /* ページ内の札（節の札など）: 履歴を増やさず（replaceState）、畳んだ節は開いて飛ぶ */
   document.addEventListener('click', function (e) {
@@ -165,44 +124,25 @@
     el._built = true;
     var key = el.getAttribute('data-map');
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    var pts, zoom, color = '', fitAll = false;
-    if (key === 'wide') pts = D.wideMap.points;
-    else {
-      var c = (D.candidates || []).filter(function (x) { return x.id === key; })[0];
-      if (!c) return;
-      pts = c.map.points; zoom = c.map.zoom; color = c.color; fitAll = !!c.map.fitAll;
-    }
-    var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: key !== 'wide', attributionControl: true });
-    /* 広域の地図は名札が左へ伸びる点があるので、拡大縮小のボタンを右上に置く */
-    if (key === 'wide') L.control.zoom({ position: 'topright' }).addTo(map);
+    var M = (D.maps || {})[key];
+    if (!M) return;
+    var pts = M.points, zoom = M.zoom, color = '', fitAll = !!M.fitAll;
+    var map = L.map(el, { scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, tap: false, zoomControl: true, attributionControl: true });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
     var latlngs = [], markers = [];
     pts.forEach(function (p, i) {
       var dots = (p.kinds || [p.kind]).map(function (k) { return '<span class="mdot k-' + k + (k === 'stay' ? ' ' + color : '') + '"></span>'; }).join('');
-      var showLabel = key === 'wide' ? !!p.label : (p.kind === 'stay' || p.kind === 'warn');
+      var showLabel = !!p.label || p.kind === 'stay' || p.kind === 'warn';
       var html = '<span class="pin ' + p.kind + (p.labelLeft ? ' left' : '') + (p.labelUp ? ' up' : '') + '">' + (p.kinds ? '<span class="duo">' + dots + '</span>' : dots) + (showLabel ? '<span class="pin-l">' + p.n.replace(/</g, '&lt;') + '</span>' : '') + '</span>';
       var icon = L.divIcon({ className: 'pin-wrap', html: html, iconSize: [0, 0] });
       var m = L.marker([p.lat, p.lon], { icon: icon, title: p.n, keyboard: true, riseOnHover: true, zIndexOffset: p.kind === 'stay' ? 1000 : (p.kinds ? 500 : 0) }).addTo(map);
       m.bindPopup('<b>' + p.n.replace(/</g, '&lt;') + '</b>' + (p.note ? '<br>' + p.note.replace(/</g, '&lt;') : ''));
       markers.push({ m: m, p: p, i: i });
       /* 範囲: 広域と fitAll の地図は全ピン、それ以外は駅と日帰り温泉を除く（歩ける範囲を大きく見せる） */
-      if (key === 'wide' || fitAll || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
+      if (fitAll || (p.kind !== 'station' && p.kind !== 'onsen')) latlngs.push([p.lat, p.lon]);
     });
-    if (key === 'wide') {
-      /* 範囲合わせに名札の幅を含める: 左へ伸びる名札は左の余白、右へ伸びる名札は右の余白、上へ伸びる名札は上の余白に足す */
-      var ruler = document.createElement('span'); ruler.className = 'pin-l'; ruler.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;white-space:nowrap';
-      el.appendChild(ruler);
-      var needL = 0, needR = 0, needT = 0;
-      pts.forEach(function (p) {
-        if (!p.label) return;
-        ruler.textContent = p.n; var w = Math.ceil(ruler.getBoundingClientRect().width) + 26;
-        if (p.labelLeft) needL = Math.max(needL, w); else if (p.labelUp) needT = Math.max(needT, 34); else needR = Math.max(needR, w);
-      });
-      ruler.parentNode.removeChild(ruler);
-      map.fitBounds(latlngs, { paddingTopLeft: [Math.max(40, needL + 12), Math.max(40, needT + 12)], paddingBottomRight: [Math.max(40, needR + 12), 40] });
-    }
     /* fitAll の地図は宿の名札（上に中央寄せ）が端で切れないよう、左右の余白を広くとる */
-    else map.fitBounds(latlngs, fitAll ? { padding: [80, 44], maxZoom: zoom + 1 } : { padding: [28, 28], maxZoom: zoom + 1 });
+    map.fitBounds(latlngs, fitAll ? { padding: [80, 44], maxZoom: zoom + 1 } : { padding: [28, 28], maxZoom: zoom + 1 });
     /* 近すぎる点は、押し分けられる距離までずらして描く（宿を先に置く）。拡大すると元の位置に戻る */
     var spread = function () {
       var MIN = 26, placed = [], R = 13;

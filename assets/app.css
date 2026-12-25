@@ -1,5 +1,5 @@
-/* 雪の 3 案 — 和モダンの栞（DESIGN.md の文法: 紙と墨・1px 罫・明朝の題・ゴシック本文・Jost の数字）を雪山の朝と夜に置き換えた面。
-   候補の色: ① 雪之宿＝紅梅（c1）② エルム＝針葉樹の緑（c2）③ モック＝藍（c3）。注意と弱点は熾火（ember）だけ。 */
+/* 妙高で滑る — 和モダンの栞（DESIGN.md の文法: 紙と墨・1px 罫・明朝の題・ゴシック本文・Jost の数字）を雪山の朝と夜に置き換えた面。
+   第 5 版のページの色: 夜＝紅梅（c1）・山＝針葉樹の緑（c2）・準備＝藍（c3）。第 4 版の①②③の色をそのまま引き継いだ。注意と弱点は熾火（ember）だけ。 */
 :root {
   --paper: #F5F7F9; --panel: #ECF0F4; --panel-2: #E3E9EF; --ink: #1B232C; --sub: #4F5B67; --faint: #66727E;
   --rule: #D9E0E7; --rule-strong: #BCC7D2; --on: #FFFFFF;
@@ -34,8 +34,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 12px); }
-body.pg-yukinoyado, body.pg-elm, body.pg-moc { scroll-padding-top: 0; }
-:root:has(body.pg-yukinoyado), :root:has(body.pg-elm), :root:has(body.pg-moc) { scroll-padding-top: calc(var(--top-h) + var(--chips-h) + 12px); }
+body.pg-night, body.pg-mountain, body.pg-prep, body.pg-inn { scroll-padding-top: 0; }
+:root:has(body.pg-night), :root:has(body.pg-mountain), :root:has(body.pg-prep), :root:has(body.pg-inn) { scroll-padding-top: calc(var(--top-h) + var(--chips-h) + 12px); }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.75 var(--sans); letter-spacing: .02em;
   -webkit-tap-highlight-color: transparent; overflow-x: clip; padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { body { padding-bottom: 0; } }
@@ -67,7 +67,7 @@ p { margin: 0; }
 :root[data-theme="dark"] .theme .ic-sun { display: block; } :root[data-theme="dark"] .theme .ic-moon { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .theme .ic-sun { display: block; } :root:not([data-theme="light"]) .theme .ic-moon { display: none; } }
 @media (min-width: 900px) { .topnav { display: flex; } .theme { margin-left: 8px; } }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(6, 1fr);
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); /* taste-skill-ignore: 固定のヘッダーとタブバー（2 本の固定バー） */
   border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
 .tabbar a { min-height: var(--tab-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: var(--sub); font-size: .78rem; font-weight: 500; letter-spacing: 0; -webkit-touch-callout: none; user-select: none; }
@@ -611,7 +611,7 @@ html { scroll-behavior: smooth; }
 .tag { word-break: keep-all; }
 
 /* 透明度・コントラストの設定 */
-@media (prefers-reduced-transparency: reduce) { .top, .tabbar { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { .top, .tabbar { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } } /* taste-skill-ignore: ぼかしを外す側の宣言（none） */
 @media (prefers-contrast: more) { :root { --rule: var(--rule-strong); --sub: var(--ink); } }
 
 @media print {
@@ -755,7 +755,7 @@ html { scroll-behavior: smooth; }
 .pin-l { font-size: 13px; }
 .yt .vt { font-size: .84rem; }
 .leaflet-control-attribution { font-size: 13px; }
-.hero-in { text-shadow: none; }
+.hero-in { text-shadow: none; } /* taste-skill-ignore: 影を外す側の宣言（none） */
 .hero .hero-ph::after, .hero-tri::after { background: linear-gradient(180deg, rgba(8,12,18,.18) 0%, rgba(8,12,18,.30) 40%, rgba(8,12,18,.72) 100%); } /* taste-skill-ignore: 写真の上の中立なスクリム */
 @media (max-width: 599px) {
   .band .bc:not(.bc-money) .bk, .sc-site, .sc-n, .sc-note, .band .bc:not(.bc-money) .bn { font-size: .86rem; }
@@ -857,3 +857,166 @@ p, li, dd, .cs, .bn, .cv, .sg-why, .vnote { text-wrap: pretty; }
 .cell-alert ul { min-width: 0; padding-left: 1.1em; }
 .cell-alert li { overflow-wrap: anywhere; }
 .tot .ml-w { display: block; }
+
+
+/* ---------- 第 5 版（準備用の 5 ページ）で足した部品。色・線・書体は既存のトークンだけ ---------- */
+[data-c="ink"] { --cc: var(--ink); --cw: var(--panel); }
+/* 札: 確定・予約済み＝墨の実線、目安＝副墨の実線 */
+.tag-fix { border-color: var(--ink); color: var(--ink); }
+.tag-aim { border-color: var(--rule-strong); color: var(--sub); }
+/* ナビ: ページの色を線画の印に */
+.topnav a[data-c] .nav-ic, .tabbar a[data-c] .nav-ic { color: var(--cc); }
+.topnav .nav-ic { width: 18px; height: 18px; padding: 0; }
+.tabbar a[aria-current] .nav-ic { box-shadow: none; } /* taste-skill-ignore: 現在地は文字の太さと下の線で示す */
+.tabbar a[aria-current] span { border-bottom: 2px solid var(--ink); }
+/* 入口: 決まったことの帯（3 つ） */
+.band-d { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.band-d .bc:nth-child(n) { border-left: 1px solid var(--rule); padding-left: 16px; } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.band-d .bc:first-child { border-left: 0; padding-left: var(--gutter); }
+@media (min-width: 900px) { .band-d { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.band .bn .tag { margin-right: 2px; }
+/* 入口: 決める 3 つのカード */
+.cc-n { font-size: max(.9rem, 14px); color: var(--sub); }
+.dcard h3 { color: var(--ink); }
+.dcard .ph img { aspect-ratio: 16 / 9; }
+.innlink { max-width: 760px; }
+@media (max-width: 599px) {
+  .dcard { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); }
+  .dcard .ph { grid-row: 1 / span 4; }
+  .dcard .ph img { aspect-ratio: 1 / 1; }
+  .dcard .cc-trip, .dcard .cc-n, .dcard .cc-go { grid-column: 2; }
+  .dcard .cc-go { min-height: 44px; }
+  .band-d .bc { padding: 10px 8px 12px; }
+  .band-d .bc:first-child { padding-left: var(--gutter); }
+  .band-d .bv { font-size: 18px; }
+}
+/* 夜: 3 つの型を 4 項目で */
+.tcmp { table-layout: fixed; min-width: 0; }
+.tcmp th, .tcmp td { border-top: 1px solid var(--rule); padding: 10px 8px 12px 0; vertical-align: top; text-align: left; } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.tcmp thead th { border-top: 0; border-bottom: 1px solid var(--ink); padding-bottom: 8px; font-weight: 700; } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.tcmp .tc-k0 { width: 7.5em; }
+.tc-name { display: block; font-family: var(--serif); font-size: clamp(15px, .8vw + 12px, 22px); letter-spacing: .04em; margin-top: 4px; line-height: 1.3; }
+.tcmp .ch-n { border-color: var(--cc); color: var(--cc); }
+.tc-k { font-weight: 500; font-size: max(.9rem, 14px); color: var(--sub); }
+.tc-k small { display: block; font-size: max(.84rem, 14px); font-weight: 400; }
+.tc-v { display: block; font-family: var(--num); font-weight: 600; font-size: clamp(16px, 1vw + 12px, 26px); line-height: 1.25; letter-spacing: 0; }
+.tcmp td .tag { margin-top: 4px; }
+.tc-n { display: block; color: var(--sub); font-size: max(.86rem, 14px); line-height: 1.45; margin-top: 4px; }
+.tcmp td.ng .tc-v, .tcmp td.ng .tc-ic { color: var(--ember); }
+.tc-ic { width: 18px; height: 18px; display: block; margin-bottom: 2px; }
+@media (max-width: 599px) {
+  .tcmp .tc-k0 { width: 4.6em; }
+  .tcmp th, .tcmp td { padding-right: 6px; }
+  .tc-k { font-size: 14px; line-height: 1.4; }
+  .tc-v { font-size: 16px; overflow-wrap: anywhere; }
+  .tcmp .tag { padding: 2px 4px; }
+}
+.choices3 { display: grid; gap: 8px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.choice { border-top: 3px solid var(--cc); padding-top: 4px; min-width: 0; }
+.ch-s { color: var(--sub); font-size: max(.92rem, 14px); margin: 2px 0 2px; }
+.choice .breaks { margin-top: 6px; }
+.choice .breaks .ic { color: var(--sub); }
+.choice .breaks li:has(.tag-warn) .ic { color: var(--ember); }
+.propbox { margin: 24px 0 8px; padding: 14px 16px; border: 1px dashed var(--sub); border-radius: 6px; max-width: 64em; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; } /* taste-skill-ignore: 提案＝副墨の破線（The Status Family Rule） */
+.pb-v { font-family: var(--serif); font-weight: 600; font-size: clamp(18px, 1vw + 14px, 26px); line-height: 1.5; letter-spacing: .04em; }
+.pb-why { color: var(--sub); font-size: max(.92rem, 15px); }
+/* 夜: 日帰り温泉 */
+.onsen-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.onsen { border-top: 1px solid var(--rule); padding: 12px 0 14px; display: flex; flex-direction: column; gap: 4px; } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.onsen.after { border-top: 3px solid var(--cc); }
+.on-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.on-h b { font-size: 1.08rem; }
+.on-h small { color: var(--sub); font-size: max(.88rem, 14px); display: inline-flex; align-items: center; gap: 4px; }
+.on-after { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: max(.92rem, 15px); }
+.onsen:not(.after) .on-after { color: var(--sub); font-weight: 500; }
+.on-dl { margin: 0; display: grid; grid-template-columns: 6.5em 1fr; gap: 2px 12px; font-size: max(.92rem, 15px); }
+.on-dl div { display: contents; }
+.on-dl dt { color: var(--sub); }
+.on-dl dd { margin: 0; }
+.on-note { color: var(--sub); font-size: max(.9rem, 14px); line-height: 1.55; }
+.shoplist.one-col { grid-template-columns: 1fr; }
+.bf-p { margin-top: 6px; font-size: 1rem; }
+.bf-p .num { font-size: 1.4rem; font-weight: 500; }
+/* 山: 5 つの山のカード（同じ部品・同じ項目） */
+.mcards { display: grid; gap: 28px 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.mcard { min-width: 0; border-top: 3px solid var(--cc); padding-top: 10px; display: flex; flex-direction: column; }
+.mc-h { font-size: clamp(20px, 1vw + 16px, 28px); margin: 10px 0 4px; }
+.mc-dl .fact { grid-template-columns: 6.5em 1fr; padding: 6px 0; }
+.mc-dl dd small { display: block; color: var(--sub); font-size: max(.86rem, 14px); }
+.mc-dl dd .ic { color: var(--sub); }
+.who { display: inline-block; margin-right: 8px; font-weight: 700; }
+.mc-status dd { font-weight: 500; }
+.mc-road { display: flex; gap: 8px; margin: 8px 0 0; padding: 8px 10px; background: var(--ember-wash); border: 1px solid var(--ember); border-radius: 4px; font-size: max(.92rem, 15px); line-height: 1.55; } /* taste-skill-ignore: One-Pixel の罫（安全の枠は熾火の 1px） */
+.mc-road .ic { color: var(--ember); margin-top: .2em; }
+.mcard .fold { margin-top: 10px; }
+.mcard .src { margin-top: 8px; }
+@media (max-width: 599px) { .mc-dl .fact { grid-template-columns: 5.6em 1fr; gap: 8px; } }
+/* 山・準備: 組み合わせの表 */
+.combo th small, .rent th small { display: block; }
+.combo .tot-v b { font-family: var(--num); font-weight: 500; font-size: clamp(18px, 1vw + 14px, 28px); }
+.combo td small { white-space: normal; max-width: 16em; margin-left: auto; }
+.money-parts dd small { display: block; color: var(--sub); font-size: max(.86rem, 14px); }
+.disc li, .notin li { display: block; }
+.disc .dv, .notin .dv { font-size: 1.15rem; font-weight: 500; margin-left: 8px; }
+.notin small, .disc small { display: block; color: var(--sub); font-size: max(.88rem, 14px); }
+@media (max-width: 599px) { .combo td small { display: none; } .combo th, .combo td { font-size: .95rem; } }
+/* 準備: やること（期限順。静的な一覧） */
+.todo { list-style: none; margin: 0; padding: 0; }
+.td-g { display: grid; grid-template-columns: 8.5em 1fr; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--rule); } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.td-when { font-family: var(--serif); font-weight: 600; color: var(--cc); font-size: 1.02rem; letter-spacing: .04em; }
+.td-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.td-items b { font-weight: 700; }
+.td-items .td-s { display: block; color: var(--sub); font-size: max(.92rem, 15px); line-height: 1.55; }
+@media (max-width: 599px) { .td-g { grid-template-columns: 1fr; gap: 4px; padding: 10px 0; } }
+.tel { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; margin-top: 6px; border: 1px solid var(--rule-strong); border-radius: 999px; text-decoration: none; font-weight: 500; color: var(--ink); background: var(--paper); transition: transform .12s var(--ease-out); } /* taste-skill-ignore: One-Pixel の罫（DESIGN.md の世界の文法） */
+.tel .ic { color: var(--cc, var(--ink)); }
+.tel span { display: inline; color: var(--ink); font-size: max(.92rem, 15px); }
+.tel:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .tel:hover { border-color: var(--ink); } }
+.sunday { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: max(.95rem, 15px); }
+.sunday .ic { color: var(--sub); margin-top: .25em; }
+.endline p { display: flex; gap: 8px; align-items: center; font-family: var(--serif); font-weight: 600; font-size: clamp(17px, .8vw + 14px, 22px); padding: 8px 0 24px; }
+.endline .ic { color: var(--cc); }
+/* 宿 */
+.asklist { margin: 0 0 8px; padding-left: 1.3em; display: grid; gap: 4px; }
+.more { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; margin-top: 8px; }
+.pg-inn .hero-av .tag { background: rgba(0,0,0,.45); color: #fff; border-color: rgba(255,255,255,.7); }
+@media (max-width: 599px) {
+  .band-d { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .band-d .bc:first-child { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  .band-d .bc:first-child .bk { flex-basis: 100%; }
+  .band-d .bc:first-child .bv { font-size: 22px; }
+  .band-d .bc:nth-child(2) { border-left: 0; padding-left: var(--gutter); }
+}
+@media (max-width: 599px) {
+  .combo td { white-space: normal; }
+  .combo .tv-hi { display: block; }
+  .combo th { width: 46%; }
+}
+.combo .tot-v b { white-space: nowrap; }
+@media (max-width: 599px) {
+  .combo th { width: 40%; }
+  .pg-inn .band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-inn .band .bc:nth-child(odd) { border-left: 0; padding-left: var(--gutter); }
+}
+/* 山のカード: 中の横めくりはカードの幅に収める。390 でカード 1 枚が 1 画面に入るよう詰める */
+.mcard .swipe, .mcard .swipe.compact { grid-auto-columns: 82%; margin: 10px 0 0; padding: 0 0 6px; scroll-padding: 0; }
+.mcard > .vid .yt { aspect-ratio: 2 / 1; }
+.mcard > .vid .vm { display: none; }
+.mc-h { margin: 6px 0 2px; }
+.mc-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.mc-foot .fold { margin: 0; flex: 1 1 14em; }
+.mc-foot .src { margin: 0; }
+.mc-foot .src[open] { flex-basis: 100%; }
+.mc-road { margin-top: 6px; padding: 6px 10px; }
+@media (max-width: 599px) { .mc-dl .fact { padding: 5px 0; } .mc-h { font-size: 20px; } }
+.mc-dl, .mc-dl:is(*) { grid-template-columns: 1fr; }
+.mc-foot .fold, .mc-foot .fold-in, .mc-foot .swipe { min-width: 0; max-width: 100%; }
+.mcard { overflow-wrap: anywhere; }
+.mc-dl .mc-road { display: flex; margin-top: 4px; }
+/* 本文の下限を 15 px に（inspect の body-size） */
+.tline span, .td-items .td-s, .mc-dl dd, .mc-dl dd small, .on-note, .ch-s, .tc-n, .cc-n, .vid-c .vnote { font-size: max(.94rem, 15px); }
+.rule, .fold > summary, .pt-btn, .map-lock { font-size: max(.95rem, 15px); }
+.money th small, .money td small, .money-parts dd small, .ph figcaption, .ph-c figcaption, .ph .cr { font-size: max(.94rem, 15px); }
+.facts.sm, .vid figcaption { font-size: max(.94rem, 15px); }
+.calc, .calc li, .vid figcaption .vm { font-size: max(.94rem, 15px); }
